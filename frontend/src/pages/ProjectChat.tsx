@@ -300,11 +300,28 @@ export default function ProjectChat() {
                 Send a message to start chatting with <b>{project.name}</b>.
               </div>
             )}
-            {messages.map((m, i) => (
-              <div key={i} className={`bubble ${m.role}`}>
-                {m.content || (m.role === 'assistant' && sending ? '…' : '')}
-              </div>
-            ))}
+            {messages.map((m, i) => {
+              const typing =
+                m.role === 'assistant' &&
+                sending &&
+                !m.content &&
+                i === messages.length - 1;
+              return (
+                <div key={i} className={`bubble ${m.role}${typing ? ' typing' : ''}`}>
+                  {m.content ? (
+                    m.content
+                  ) : typing ? (
+                    <>
+                      <span />
+                      <span />
+                      <span />
+                    </>
+                  ) : (
+                    ''
+                  )}
+                </div>
+              );
+            })}
           </div>
           {error && (
             <div className="alert" style={{ margin: '0 14px' }}>
