@@ -25,7 +25,7 @@ The repo ships a `render.yaml` blueprint.
 2. Go to https://dashboard.render.com → **New → Blueprint** → connect the repo. Render reads `render.yaml` and creates the `chatbot-platform-api` web service.
 3. Set the env vars marked `sync: false` in the dashboard:
    - `MONGO_URI` → the Atlas string from step 1
-   - `OPENROUTER_API_KEY` → your key from https://openrouter.ai/keys
+   - LLM provider — the blueprint defaults to `LLM_PROVIDER=anthropic`; set `ANTHROPIC_API_KEY` from https://console.anthropic.com/settings/keys. (To use OpenRouter instead, set `LLM_PROVIDER=openrouter` and `OPENROUTER_API_KEY` from https://openrouter.ai/keys.)
    - `FRONTEND_URL` → leave blank for now; fill after step 3 with the Vercel URL
    - (`SECRET_KEY_ACCESS_TOKEN` is auto-generated; `OPENROUTER_MODEL` defaults to the free model.)
 4. Deploy. When live you'll get a URL like `https://chatbot-platform-api.onrender.com`. Check `/health`.

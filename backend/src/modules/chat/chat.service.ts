@@ -8,7 +8,7 @@ import {
   chatCompletion,
   chatCompletionStream,
   ChatMessage,
-} from '../../external-api/openrouter.client';
+} from '../../external-api/llm';
 
 const HISTORY_LIMIT = 20; // recent turns kept in context (performance)
 const MAX_FILE_CONTEXT_CHARS = 8000; // cap injected file text

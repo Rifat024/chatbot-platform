@@ -37,6 +37,18 @@ export const AppConfig = {
 
   FRONTEND_URL: optional('FRONTEND_URL', 'http://localhost:5173'),
 
+  // Provider selector: explicit LLM_PROVIDER wins, else auto-detect from keys.
+  LLM_PROVIDER: (optional('LLM_PROVIDER') ||
+    (optional('ANTHROPIC_API_KEY') ? 'anthropic' : 'openrouter')) as
+    | 'anthropic'
+    | 'openrouter',
+
+  ANTHROPIC: {
+    API_KEY: optional('ANTHROPIC_API_KEY'),
+    MODEL: optional('ANTHROPIC_MODEL', 'claude-sonnet-4-6'),
+    MAX_TOKENS: parseInt(optional('ANTHROPIC_MAX_TOKENS', '1024'), 10),
+  },
+
   OPENROUTER: {
     API_KEY: optional('OPENROUTER_API_KEY'),
     MODEL: optional('OPENROUTER_MODEL', 'meta-llama/llama-3.3-70b-instruct:free'),

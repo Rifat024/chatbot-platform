@@ -6,9 +6,9 @@ The Chatbot Platform is a small multi-tenant SaaS. A user authenticates, creates
 
 ```
 ┌──────────────┐        HTTPS / JSON         ┌─────────────────────────────┐        HTTPS        ┌──────────────┐
-│  React SPA   │  ───────────────────────▶   │   NestJS + Fastify API      │  ──────────────▶    │  OpenRouter  │
-│ (Vite)       │   Bearer JWT, SSE stream     │   auth · projects · chat ·  │   chat completions  │  (LLM)       │
-│              │  ◀───────────────────────    │   files                     │  ◀──────────────    │              │
+│  React SPA   │  ───────────────────────▶   │   NestJS + Fastify API      │  ──────────────▶    │ Anthropic /  │
+│ (Vite)       │   Bearer JWT, SSE stream     │   auth · projects · chat ·  │   chat completions  │ OpenRouter   │
+│              │  ◀───────────────────────    │   files                     │  ◀──────────────    │ (LLM)        │
 └──────────────┘        {type,payload}        └──────────────┬──────────────┘                     └──────────────┘
                                                              │ Mongoose
                                                              ▼
@@ -26,7 +26,7 @@ NestJS 11 on the Fastify adapter. Two-file boot: `main.ts` loads env then dynami
 
 - **auth** — registration + login. Passwords hashed with `bcryptjs`; sessions are stateless JWTs signed with `jsonwebtoken`. `AuthGuard` verifies the `Bearer` token and populates `req.user`; `@CurrentUserId()` exposes the id to handlers.
 - **projects** — owner-scoped CRUD. Every query is filtered by `userId`, so one user can never read or mutate another's projects.
-- **chat** — builds the LLM context (system prompt + reusable prompts + uploaded-file text + recent history + the new message), calls OpenRouter, and persists both the user and assistant messages. Offers both a non-streaming endpoint and an **SSE streaming** endpoint.
+- **chat** — builds the LLM context (system prompt + reusable prompts + uploaded-file text + recent history + the new message), calls the configured provider, and persists both the user and assistant messages. Offers both a non-streaming endpoint and an **SSE streaming** endpoint. A small provider layer (`external-api/llm.ts`) routes to **Anthropic** (`anthropic.client.ts`, via the official SDK) or **OpenRouter** (`openrouter.client.ts`) based on `LLM_PROVIDER`, so adding a provider is a single new file behind the same interface.
 - **files** — accepts a multipart upload, extracts text (plain text and PDF), and stores it so it can be injected into future chats.
 
 A single response envelope `{ type, payload }` is produced by `commons/http-helpers/api-response.ts` (`ok()` / `fail()` / `sendApiResponse()`); failures carry a stable `UPPER_SNAKE` code the frontend maps to friendly copy.
@@ -48,7 +48,7 @@ Ids from clients/JWTs are strings; in ownership filters they are wrapped with `n
 1. Frontend `POST /projects/:id/chat/stream` with the message and Bearer token.
 2. `AuthGuard` verifies the JWT → `req.user.sub`.
 3. `ChatService` loads the project **scoped to the user** (404 if not owned), assembles the context (system prompt + prompts + up to 8 KB of file text + last 20 turns + new message), and persists the user message.
-4. The OpenRouter client streams tokens back; each delta is forwarded to the browser as an SSE `token` frame and appended live in the UI.
+4. The provider client streams tokens back; each delta is forwarded to the browser as an SSE `token` frame and appended live in the UI. (Because SSE hijacks the raw socket and bypasses Fastify's CORS hook, the stream handler re-adds the CORS headers itself.)
 5. On completion the full assistant reply is persisted and a `done` frame is sent.
 
 ## 4. Non-functional requirements

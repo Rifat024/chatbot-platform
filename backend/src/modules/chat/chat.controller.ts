@@ -1,17 +1,18 @@
-import { Body, Controller, Get, Param, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { FastifyReply } from 'fastify';
+import { FastifyReply, FastifyRequest } from 'fastify';
 import { ChatService, ChatDomainError } from './chat.service';
 import { SendMessageDto } from './dto/chat.dto';
-import { OpenRouterError } from '../../external-api/openrouter.client';
+import { LlmError } from '../../external-api/llm';
 import { AuthGuard } from '../../commons/guards/auth.guard';
 import { CurrentUserId } from '../../commons/decorators/current-user-id.decorator';
 import { ok, fail, sendApiResponse } from '../../commons/http-helpers/api-response';
 import { logger } from '../../commons/utils/logger';
+import { AppConfig } from '../../utils/environment/app-config';
 
 function errCode(err: any): { code: string; status: number } {
   if (err instanceof ChatDomainError) return { code: err.code, status: err.statusCode };
-  if (err instanceof OpenRouterError) return { code: err.message, status: err.statusCode };
+  if (err instanceof LlmError) return { code: err.code, status: err.statusCode };
   return { code: 'UNEXPECTED_ERROR', status: 500 };
 }
 
@@ -65,10 +66,16 @@ export class ChatController {
     @CurrentUserId() userId: string,
     @Param('id') id: string,
     @Body() body: SendMessageDto,
+    @Req() req: FastifyRequest,
     @Res() res: FastifyReply,
   ) {
     let started = false;
     const raw = res.raw;
+
+    // Hijacking the reply for SSE bypasses Fastify's CORS onSend hook, so the
+    // browser would reject the response for missing CORS headers. Echo them here.
+    const origin =
+      (req.headers.origin as string) || AppConfig.FRONTEND_URL.split(',')[0]?.trim();
 
     const start = () => {
       if (started) return;
@@ -78,6 +85,8 @@ export class ChatController {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Credentials': 'true',
       });
     };
     const send = (obj: unknown) => raw.write(`data: ${JSON.stringify(obj)}\n\n`);

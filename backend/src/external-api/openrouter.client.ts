@@ -1,25 +1,11 @@
 import axios from 'axios';
 import { AppConfig } from '../utils/environment/app-config';
 import { logger } from '../commons/utils/logger';
-
-export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
-  content: string;
-}
-
-export class OpenRouterError extends Error {
-  constructor(
-    message: string,
-    public statusCode = 502,
-  ) {
-    super(message);
-    this.name = 'OpenRouterError';
-  }
-}
+import { ChatMessage, LlmError } from './llm.types';
 
 function assertConfigured() {
   if (!AppConfig.OPENROUTER.API_KEY) {
-    throw new OpenRouterError('LLM_NOT_CONFIGURED', 503);
+    throw new LlmError('LLM_NOT_CONFIGURED', 503);
   }
 }
 
@@ -33,9 +19,7 @@ function headers() {
   };
 }
 
-/**
- * Non-streaming chat completion. Returns the assistant's reply text.
- */
+/** Non-streaming chat completion. Returns the assistant's reply text. */
 export async function chatCompletion(
   messages: ChatMessage[],
   model?: string,
@@ -48,16 +32,16 @@ export async function chatCompletion(
       { headers: headers(), timeout: 60_000 },
     );
     const content = data?.choices?.[0]?.message?.content;
-    if (!content) throw new OpenRouterError('LLM_EMPTY_RESPONSE', 502);
+    if (!content) throw new LlmError('LLM_EMPTY_RESPONSE', 502);
     return content;
   } catch (err: any) {
-    if (err instanceof OpenRouterError) throw err;
+    if (err instanceof LlmError) throw err;
     const status = err?.response?.status;
     logger.error(
       { status, err: err?.response?.data || err?.message },
       'openrouter.chatCompletion failed',
     );
-    throw new OpenRouterError('LLM_UPSTREAM_ERROR', 502);
+    throw new LlmError('LLM_UPSTREAM_ERROR', 502);
   }
 }
 
@@ -108,11 +92,11 @@ export async function chatCompletionStream(
 
     return full;
   } catch (err: any) {
-    if (err instanceof OpenRouterError) throw err;
+    if (err instanceof LlmError) throw err;
     logger.error(
       { err: err?.response?.data || err?.message },
       'openrouter.chatCompletionStream failed',
     );
-    throw new OpenRouterError('LLM_UPSTREAM_ERROR', 502);
+    throw new LlmError('LLM_UPSTREAM_ERROR', 502);
   }
 }

@@ -22,6 +22,14 @@ services:
         value: 2d
       - key: FRONTEND_URL
         sync: false # set to your deployed frontend origin (e.g. https://xyz.vercel.app)
+      # LLM provider — "anthropic" (default) or "openrouter"
+      - key: LLM_PROVIDER
+        value: anthropic
+      - key: ANTHROPIC_API_KEY
+        sync: false # set in dashboard
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-4-6
+      # OpenRouter (alternate provider) — set LLM_PROVIDER=openrouter to use these
       - key: OPENROUTER_API_KEY
         sync: false # set in dashboard
       - key: OPENROUTER_MODEL

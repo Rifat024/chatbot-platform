@@ -2,7 +2,7 @@
 
 A minimal multi-tenant **Chatbot Platform**: users sign up, create **projects (agents)**, give each agent a system prompt + reusable prompts, optionally upload reference files, and chat with an LLM in a streaming chat interface. Built for the Full Stack Founding Engineer technical assignment.
 
-> **Stack:** NestJS 11 + Fastify + MongoDB (backend) · React 18 + Vite + TypeScript (frontend) · OpenRouter (LLM, OpenAI-compatible API).
+> **Stack:** NestJS 11 + Fastify + MongoDB (backend) · React 18 + Vite + TypeScript (frontend) · pluggable LLM provider — **Anthropic Claude** (default) or **OpenRouter**.
 
 ---
 
@@ -15,7 +15,7 @@ A minimal multi-tenant **Chatbot Platform**: users sign up, create **projects (a
 | Log in with email + password | `POST /auth/login` |
 | Create a project/agent under a user | `backend/src/modules/projects` — owner-scoped CRUD |
 | Store & associate prompts with a project/agent | `Project.systemPrompt` + `Project.prompts[]` (`models/project.model.ts`) |
-| Chat interface talking to an LLM | `backend/src/modules/chat` + `external-api/openrouter.client.ts`; React chat UI in `frontend/src/pages/ProjectChat.tsx` |
+| Chat interface talking to an LLM | `backend/src/modules/chat` + `external-api/llm.ts` (routes to `anthropic.client.ts` / `openrouter.client.ts`); React streaming chat UI in `frontend/src/pages/ProjectChat.tsx` |
 | **Good-to-have:** upload files into a project | `backend/src/modules/files` — text/PDF extraction, injected into chat context |
 
 Non-functional requirements are covered in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
@@ -45,7 +45,7 @@ chatbot-platform/
 
 - **Node.js 18+** (tested on 22/25) and npm
 - **MongoDB** — a local instance *or* a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
-- A free **OpenRouter API key** — https://openrouter.ai/keys (needed for real chat replies)
+- An **LLM API key** for real chat replies — either an **Anthropic** key (https://console.anthropic.com/settings/keys, default provider) or a free **OpenRouter** key (https://openrouter.ai/keys)
 
 ---
 
@@ -60,15 +60,23 @@ npm install
 npm run start:dev
 ```
 
-Set these in `backend/.env`:
+Set these in `backend/.env` (Anthropic is the default provider):
 
 ```
 PORT=4000
 FRONTEND_URL=http://localhost:5173
 MONGO_URI=mongodb://127.0.0.1:27017/chatbot_platform
 SECRET_KEY_ACCESS_TOKEN=<any long random string>
-OPENROUTER_API_KEY=<your OpenRouter key>
-OPENROUTER_MODEL=meta-llama/llama-3.3-70b-instruct:free
+
+# LLM provider — "anthropic" (default) or "openrouter"
+LLM_PROVIDER=anthropic
+ANTHROPIC_API_KEY=<your Anthropic key>
+ANTHROPIC_MODEL=claude-sonnet-4-6
+
+# ...or use OpenRouter instead:
+# LLM_PROVIDER=openrouter
+# OPENROUTER_API_KEY=<your OpenRouter key>
+# OPENROUTER_MODEL=meta-llama/llama-3.3-70b-instruct:free
 ```
 
 The API runs at `http://localhost:4000`. Interactive Swagger docs: `http://localhost:4000/swagger`. Health: `http://localhost:4000/health`.
@@ -84,7 +92,7 @@ npm run dev
 
 Open `http://localhost:5173`, register an account, create a project, and start chatting.
 
-> No OpenRouter key yet? Everything except the AI reply works; sending a message returns a clear "AI provider not configured" message until you add the key.
+> No LLM key yet? Everything except the AI reply works; sending a message returns a clear "AI provider is not configured" message until you add a key.
 
 ---
 
@@ -99,8 +107,11 @@ Open `http://localhost:5173`, register an account, create a project, and start c
 | `MONGO_URI` | MongoDB connection string | local mongo |
 | `SECRET_KEY_ACCESS_TOKEN` | JWT signing secret (use a long random value) | — |
 | `ACCESS_TOKEN_TTL` | Token lifetime | `2d` |
+| `LLM_PROVIDER` | `anthropic` or `openrouter` (auto-detected if unset) | auto |
+| `ANTHROPIC_API_KEY` | Anthropic API key | — |
+| `ANTHROPIC_MODEL` | Claude model id | `claude-sonnet-4-6` |
 | `OPENROUTER_API_KEY` | OpenRouter API key | — |
-| `OPENROUTER_MODEL` | Model id | `meta-llama/llama-3.3-70b-instruct:free` |
+| `OPENROUTER_MODEL` | OpenRouter model id | `meta-llama/llama-3.3-70b-instruct:free` |
 | `MAX_UPLOAD_BYTES` | Max upload size | `10485760` (10 MB) |
 
 ### Frontend (`frontend/.env`)

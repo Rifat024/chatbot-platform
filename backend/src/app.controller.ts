@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AppConfig } from './utils/environment/app-config';
+import { activeProvider, isLlmConfigured } from './external-api/llm';
 
 @ApiTags('health')
 @Controller()
@@ -24,7 +25,8 @@ export class AppController {
       payload: {
         status: 'ok',
         env: AppConfig.NODE_ENV,
-        llmConfigured: !!AppConfig.OPENROUTER.API_KEY,
+        llmProvider: activeProvider(),
+        llmConfigured: isLlmConfigured(),
         time: new Date().toISOString(),
       },
     };
