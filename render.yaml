@@ -1,0 +1,30 @@
+# Render blueprint — deploys the backend API as a Docker web service.
+# Create the Mongo database on MongoDB Atlas (free tier) and paste its URI
+# into the MONGO_URI env var in the Render dashboard.
+services:
+  - type: web
+    name: chatbot-platform-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: MONGO_URI
+        sync: false # set in dashboard (MongoDB Atlas connection string)
+      - key: SECRET_KEY_ACCESS_TOKEN
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL
+        value: 2d
+      - key: FRONTEND_URL
+        sync: false # set to your deployed frontend origin (e.g. https://xyz.vercel.app)
+      - key: OPENROUTER_API_KEY
+        sync: false # set in dashboard
+      - key: OPENROUTER_MODEL
+        value: meta-llama/llama-3.3-70b-instruct:free
+      - key: ENABLE_SWAGGER
+        value: "true"
